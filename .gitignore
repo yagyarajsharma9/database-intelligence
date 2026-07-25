@@ -22,8 +22,6 @@ config.local.js
 Thumbs.db
 desktop.ini
 
-# MiMoCode internal
-.mimocode/
 
 # Logs
 *.log
