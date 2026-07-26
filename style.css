@@ -727,6 +727,18 @@ body {
     background: var(--text-muted);
 }
 
+/* Upload Error */
+.upload-error {
+    padding: var(--space-md);
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid var(--error);
+    border-radius: var(--radius-md);
+    color: var(--error);
+    font-size: 0.875rem;
+    text-align: center;
+    animation: slideIn 0.3s ease;
+}
+
 /* Responsive */
 @media (max-width: 900px) {
     .main {

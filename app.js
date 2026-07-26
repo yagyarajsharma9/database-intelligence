@@ -12,12 +12,17 @@ class DatabaseIntelligenceApp {
         this.fileName = null;
         this.messageHistory = [];
         this.isProcessing = false;
+        this.reconnectAttempts = 0;
 
         // Config (from window.appConfig or defaults)
         const cfg = window.appConfig || {};
         this.gatewayUrl = cfg.gatewayUrl || 'ws://127.0.0.1:18789';
         this.password = cfg.password || 'test';
         this.sessionKey = (cfg.sessionPrefix || 'db-') + Math.random().toString(36).substring(7);
+        this.debug = cfg.debug || false;
+        this.maxReconnectAttempts = cfg.maxReconnectAttempts || 10;
+        this.reconnectBaseDelay = cfg.reconnectBaseDelay || 1000;
+        this.maxMessageLength = cfg.maxMessageLength || 50000;
 
         // DOM Elements
         this.elements = {
@@ -45,6 +50,14 @@ class DatabaseIntelligenceApp {
     init() {
         this.bindEvents();
         this.connect();
+    }
+
+    log(...args) {
+        if (this.debug) console.log('[DB-Intel]', ...args);
+    }
+
+    logError(...args) {
+        if (this.debug) console.error('[DB-Intel]', ...args);
     }
 
     bindEvents() {
@@ -76,26 +89,35 @@ class DatabaseIntelligenceApp {
     }
 
     connect() {
+        if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+            this.updateStatus('error', 'Max retries reached');
+            return;
+        }
+
         this.updateStatus('connecting', 'Connecting...');
         try {
             this.ws = new WebSocket(this.gatewayUrl);
             this.ws.onopen = () => {
-                console.log('[Gateway] Socket opened');
+                this.log('Socket opened');
+                this.reconnectAttempts = 0;
                 this.authenticate();
             };
             this.ws.onmessage = (event) => this.handleFrame(event.data);
             this.ws.onerror = (error) => {
-                console.error('[Gateway] Error:', error);
+                this.logError('Connection error:', error);
                 this.updateStatus('error', 'Connection Error');
             };
             this.ws.onclose = (ev) => {
-                console.log('[Gateway] Closed:', ev.code, ev.reason);
+                this.log('Closed:', ev.code, ev.reason);
                 this.connected = false;
                 this.updateStatus('disconnected', 'Disconnected');
-                setTimeout(() => this.connect(), 5000);
+                this.reconnectAttempts++;
+                const delay = Math.min(this.reconnectBaseDelay * Math.pow(2, this.reconnectAttempts - 1), 30000);
+                this.log(`Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+                setTimeout(() => this.connect(), delay);
             };
         } catch (error) {
-            console.error('[Gateway] Init failed:', error);
+            this.logError('Init failed:', error);
             this.updateStatus('error', 'Init failed');
         }
     }
@@ -123,7 +145,7 @@ class DatabaseIntelligenceApp {
     handleFrame(data) {
         try {
             const frame = JSON.parse(data);
-            console.log('[Gateway] Message:', frame);
+            this.log('Message:', frame);
 
             if (frame.type === 'res') {
                 if (frame.ok) {
@@ -170,7 +192,10 @@ class DatabaseIntelligenceApp {
     }
 
     handleFile(file) {
-        if (!file.name.match(/\.(sql|txt)$/i)) return alert('Upload .sql or .txt');
+        if (!file.name.match(/\.(sql|txt)$/i)) {
+            this.showError('Please upload a .sql or .txt file');
+            return;
+        }
         const reader = new FileReader();
         reader.onload = (e) => {
             this.sqlContent = e.target.result;
@@ -244,6 +269,11 @@ class DatabaseIntelligenceApp {
             return;
         }
 
+        if (text.length > this.maxMessageLength) {
+            this.showError(`Message too long (max ${this.maxMessageLength} characters)`);
+            return;
+        }
+
         let fullMessage = text;
         if (this.sqlContent && !this.messageHistory.some(m => m.includes('```sql'))) {
             // Include a significant chunk but respect common context limits
@@ -270,9 +300,9 @@ class DatabaseIntelligenceApp {
                     deliver: false // UI handles streaming display
                 }
             }));
-            console.log("Message sent to gateway successfully");
+            this.log("Message sent to gateway");
         } catch (err) {
-            console.error("Failed to send message to gateway:", err);
+            this.logError("Failed to send message:", err);
             this.removeTypingIndicator();
             this.isProcessing = false;
             this.addSystemMessage("❌ **Error**: Failed to send message to gateway. Connection may have dropped.");
@@ -281,6 +311,16 @@ class DatabaseIntelligenceApp {
     }
 
     // UI Helpers
+    showError(msg) {
+        const existing = document.getElementById('uploadError');
+        if (existing) existing.remove();
+        const el = document.createElement('div');
+        el.id = 'uploadError';
+        el.className = 'upload-error';
+        el.textContent = msg;
+        this.elements.uploadZone.parentNode.appendChild(el);
+        setTimeout(() => el.remove(), 5000);
+    }
     clearWelcome() { const w = this.elements.chatMessages.querySelector('.welcome-message'); if (w) w.remove(); }
     addUserMessage(t) { this.clearWelcome(); this.elements.chatMessages.insertAdjacentHTML('beforeend', `<div class="message user"><div class="message-avatar">👤</div><div class="message-content"><div class="message-header"><span class="message-name">You</span><span class="message-time">${this.formatTime()}</span></div><div class="message-body">${this.escapeHtml(t)}</div></div></div>`); this.scrollToBottom(); }
     addAssistantMessage(t) { this.removeTypingIndicator(); this.elements.chatMessages.insertAdjacentHTML('beforeend', `<div class="message assistant"><div class="message-avatar">🧠</div><div class="message-content"><div class="message-header"><span class="message-name">System</span><span class="message-time">${this.formatTime()}</span></div><div class="message-body">${this.formatMarkdown(t)}</div></div></div>`); this.scrollToBottom(); }
