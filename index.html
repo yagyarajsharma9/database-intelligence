@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Intelligence AI</title>
+    <link rel="stylesheet" href="style.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-brand">
+                <div class="logo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <ellipse cx="12" cy="5" rx="9" ry="3" />
+                        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+                        <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>Database Intelligence</h1>
+                    <span class="tagline">AI-Powered Schema Analysis</span>
+                </div>
+            </div>
+            <div class="header-status">
+                <div class="status-indicator" id="statusIndicator">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Connecting...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main">
+            <!-- Left Panel: Upload & Schema -->
+            <aside class="sidebar">
+                <div class="panel upload-panel">
+                    <h2 class="panel-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                        Upload SQL Schema
+                    </h2>
+                    <div class="upload-zone" id="uploadZone">
+                        <input type="file" id="fileInput" accept=".sql,.txt" hidden>
+                        <div class="upload-content">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <path d="m10 13-2 2 2 2" />
+                                <path d="m14 17 2-2-2-2" />
+                            </svg>
+                            <p>Drop SQL file here or <span class="upload-link">browse</span></p>
+                            <small>.sql, .txt files supported</small>
+                        </div>
+                    </div>
+                    <div class="file-info" id="fileInfo" style="display: none;">
+                        <div class="file-icon">📄</div>
+                        <div class="file-details">
+                            <span class="file-name" id="fileName"></span>
+                            <span class="file-size" id="fileSize"></span>
+                        </div>
+                        <button class="btn-icon" id="clearFile" title="Remove file">✕</button>
+                    </div>
+                </div>
+
+                <div class="panel schema-panel" id="schemaPanel" style="display: none;">
+                    <h2 class="panel-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="7" height="7" />
+                            <rect x="14" y="3" width="7" height="7" />
+                            <rect x="14" y="14" width="7" height="7" />
+                            <rect x="3" y="14" width="7" height="7" />
+                        </svg>
+                        Schema Overview
+                    </h2>
+                    <div class="schema-stats" id="schemaStats">
+                        <div class="stat">
+                            <span class="stat-value" id="tableCount">0</span>
+                            <span class="stat-label">Tables</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value" id="columnCount">0</span>
+                            <span class="stat-label">Columns</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value" id="indexCount">0</span>
+                            <span class="stat-label">Indexes</span>
+                        </div>
+                    </div>
+                    <div class="table-list" id="tableList"></div>
+                </div>
+
+                <div class="panel quick-actions">
+                    <h2 class="panel-title">Quick Analysis</h2>
+                    <div class="action-buttons">
+                        <button class="action-btn"
+                            data-prompt="Analyze this database schema and provide a comprehensive overview of all tables, their relationships, and the overall data model design.">
+                            🔍 Full Analysis
+                        </button>
+                        <button class="action-btn"
+                            data-prompt="Review all indexes in this schema and suggest additional indexes for optimal query performance.">
+                            ⚡ Optimize Indexes
+                        </button>
+                        <button class="action-btn"
+                            data-prompt="Identify all foreign key relationships and create an entity-relationship summary.">
+                            🔗 Find Relations
+                        </button>
+                        <button class="action-btn"
+                            data-prompt="Check for potential data integrity issues, missing constraints, and normalization problems.">
+                            🛡️ Check Integrity
+                        </button>
+                        <button class="action-btn"
+                            data-prompt="Generate useful SQL queries for common operations based on this schema.">
+                            📝 Generate Queries
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Right Panel: Chat -->
+            <section class="chat-section">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="welcome-message">
+                        <div class="welcome-icon">🧠</div>
+                        <h2>Welcome to Database Intelligence</h2>
+                        <p>Upload a SQL schema file to begin analysis. I can help you understand table structures,
+                            optimize performance, find issues, and generate queries.</p>
+                        <div class="welcome-features">
+                            <div class="feature">
+                                <span class="feature-icon">📊</span>
+                                <span>Schema Analysis</span>
+                            </div>
+                            <div class="feature">
+                                <span class="feature-icon">⚡</span>
+                                <span>Performance Tips</span>
+                            </div>
+                            <div class="feature">
+                                <span class="feature-icon">🔍</span>
+                                <span>Query Generation</span>
+                            </div>
+                            <div class="feature">
+                                <span class="feature-icon">🛡️</span>
+                                <span>Integrity Checks</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-input-area">
+                    <div class="input-container">
+                        <textarea id="messageInput" placeholder="Ask about your database schema..." rows="1"></textarea>
+                        <button class="send-btn" id="sendBtn" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="22" y1="2" x2="11" y2="13" />
+                                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="input-hint">
+                        <span>Press Enter to send • Shift+Enter for new line</span>
+                        <span id="modelInfo">Model: llama3.3</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>

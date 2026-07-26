@@ -1,0 +1,26 @@
+{
+  "name": "database-intelligence",
+  "version": "1.0.0",
+  "description": "AI-powered database schema analysis tool with WebSocket gateway integration",
+  "main": "app.js",
+  "scripts": {
+    "verify": "node verify_protocol.js",
+    "generate": "python generate_data.py"
+  },
+  "keywords": [
+    "database",
+    "schema",
+    "analysis",
+    "ai",
+    "sql",
+    "websocket"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.19.0"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
