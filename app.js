@@ -228,7 +228,10 @@ class DatabaseIntelligenceApp {
         this.elements.columnCount.textContent = Math.round(columnCount / 1.5); // Heuristic
         this.elements.indexCount.textContent = indexCount;
 
-        this.elements.tableList.innerHTML = tables.slice(0, 100).map(t => `<div class="table-item" onclick="window.app.sendMessage('Analyze table ${t}')">${t}</div>`).join('');
+        this.elements.tableList.innerHTML = tables.slice(0, 100).map(t => {
+            const safe = this.escapeHtml(t);
+            return `<div class="table-item" onclick="window.app.sendMessage('Analyze table ${safe}')">${safe}</div>`;
+        }).join('');
     }
 
     sendMessage(overrideText = null) {
